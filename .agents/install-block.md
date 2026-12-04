@@ -2,9 +2,30 @@
 
 One install story, one wording. `README.md`, `.changeset/*`, and every page under `docs/` must say **this** and nothing else. Change it here first, then propagate.
 
-Claude Code's official `mattpocock-skills` listing points at `mattpocock/skills`, not this fork. An unqualified install therefore omits this fork's promoted additions. Install the fork through its repository marketplace, or use skills.sh with `hiback/skills`.
+## This fork, not the upstream listing
 
-## Claude Code — the fork plugin
+Claude Code's official `mattpocock-skills` listing in `claude-plugins-official` points at `mattpocock/skills`, not this fork, so installing from it omits this fork's promoted additions (such as `implement-batch`). Every route below therefore installs from `hiback/skills`. Its `.claude-plugin/marketplace.json` still declares the marketplace name `mattpocock`, so the plugin is always addressed as `mattpocock-skills@mattpocock`. Keep that qualified form, so the harness picks this fork rather than the official listing.
+
+## Managed installs first
+
+Lead with installs that update themselves. Fall back to skills.sh, labelled "manual updates", only for agents that have no such install. Call a route managed only if it updates without the user running a command. Put any one-time opt-in beside its install command. Never promise "instant".
+
+Every managed route installs from this repo's own marketplace, `.claude-plugin/marketplace.json` and `plugin.json`. Those routes reinstall only when the `version` in `plugin.json` changes. `npm run version` copies that field from `package.json`, so bump both together on release (`npm run check-plugin-version` checks it).
+
+| Agent         | Route                            | Updates itself?                                                                |
+| ------------- | -------------------------------- | ------------------------------------------------------------------------------ |
+| Claude Code   | `@mattpocock` marketplace        | Yes, after turning on auto-update once (third-party marketplaces default off)   |
+| Codex         | `@mattpocock` marketplace        | Yes, at startup, by default                                                    |
+| Copilot CLI   | `@mattpocock` marketplace        | Yes, after a one-time `autoUpdate: true`                                       |
+| VS Code       | Chat: Install Plugin From Source | Yes, daily, by default                                                         |
+| Gemini CLI    | `gemini skills install` (copies) | No. A Gemini extension would need a flat `skills/<name>/` layout               |
+| Everyone else | skills.sh                        | No. Run `npx skills update`, and re-run `add` for new skills                   |
+
+Sources: upstream verified the Codex, Copilot, VS Code and Gemini routes on 2026-10-08 against `mattpocock/skills` (Codex `core-plugins/src/manager.rs`; Copilot [cli-config-dir-reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference); VS Code `pluginAutoUpdate.ts`; Gemini `skillLoader.ts`). This fork ships the same manifests, so the routes carry over, but they have not been re-run against `hiback/skills`. Claude Code's per-marketplace auto-update defaults are in [discover-plugins](https://code.claude.com/docs/en/discover-plugins).
+
+Nobody has run Auggie, Droid, Qwen or Goose against this repo, so they stay on skills.sh until someone does.
+
+## Claude Code
 
 <canonical-block name="claude-code">
 
@@ -20,25 +41,78 @@ Or, from inside a session:
 /plugin install mattpocock-skills@mattpocock
 ```
 
-The `@mattpocock` suffix is the marketplace name declared by this repository. Keep the qualified form so Claude Code selects the fork instead of the official upstream listing.
+To make it update itself, run `/plugin` once, open the **Marketplaces** tab, select `mattpocock`, and turn on auto-update.
 
 </canonical-block>
 
-## Codex, and other agents — skills.sh
+## Codex
 
-The plugin is Claude Code only. Everywhere else, [skills.sh](https://skills.sh/) copies editable skill files into the project. Use the whole-set form on `README.md`:
-
-<canonical-block name="skills-sh-whole-set">
+<canonical-block name="codex">
 
 ```bash
-npx skills@latest add hiback/skills
+codex plugin marketplace add hiback/skills
+codex plugin add mattpocock-skills@mattpocock
 ```
 
-Pick the skills you want, and which coding agents to install them on. **The installer lets you choose which skills to take — make sure `setup-matt-pocock-skills` is one of them.**
+Updates itself at startup.
 
 </canonical-block>
 
-…and the single-skill form wherever one skill is named on its own. Note that **`docs/` pages are not a consumer of this block**: ai-hero renders the install widget above the body, so a page that writes the commands out duplicates it. See [writing-docs.md](./writing-docs.md).
+## GitHub Copilot (CLI and VS Code)
+
+Use the marketplace, not `copilot plugin install hiback/skills`. Copilot has deprecated direct repo installs, and they can't auto-update. The `extraKnownMarketplaces` entry follows the documented schema, but nobody has run it yet.
+
+<canonical-block name="copilot">
+
+```bash
+copilot plugin marketplace add hiback/skills
+copilot plugin install mattpocock-skills@mattpocock
+```
+
+Then, once, add to `~/.copilot/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "mattpocock": { "source": { "source": "github", "repo": "hiback/skills" }, "autoUpdate": true }
+  }
+}
+```
+
+In VS Code, run **Chat: Install Plugin From Source** and enter `https://github.com/hiback/skills`. It updates daily.
+
+</canonical-block>
+
+## Gemini CLI
+
+Gemini doesn't read `.claude-plugin`, and `--path` takes one bucket. One install per promoted bucket gives exactly the promoted set.
+
+<canonical-block name="gemini">
+
+```bash
+gemini skills install https://github.com/hiback/skills.git --path skills/engineering
+gemini skills install https://github.com/hiback/skills.git --path skills/productivity
+```
+
+Re-run both commands to update.
+
+</canonical-block>
+
+## Every other agent, or editable files (skills.sh)
+
+`-a` preselects the agent. Upstream ran each agent in the comment on 2026-10-07. Prefer skills.sh to an agent's own repo installer, such as `amp skill add` or `pi install git:…`, because those also pull in `misc/`, `private/` and `in-progress/`. `npx skills update` skips skills added since `add`, so the block tells users to re-run `add`.
+
+<canonical-block name="other-agents">
+
+```bash
+npx skills@latest add hiback/skills -a <agent>  # cursor, opencode, devin, windsurf, amp, pi; omit -a to choose
+```
+
+When the installer asks which skills to take, include `setup-matt-pocock-skills`. To update, run `npx skills@latest update`, and re-run `add` to pick up new skills.
+
+</canonical-block>
+
+Use the single-skill form wherever one skill is named on its own. `docs/` pages don't use this block, because ai-hero renders the install widget above the page body. See [writing-docs.md](./writing-docs.md).
 
 <canonical-block name="skills-sh-one-skill">
 
@@ -52,12 +126,12 @@ npx skills@latest update <name>
 
 </canonical-block>
 
-`skills@latest` is the pinned spelling in all three. Pages under `docs/` carry no hand-written install commands because the site renders those itself.
+`skills@latest` is the pinned spelling everywhere.
 
 ## The two routes are exclusive
 
-The plugin is a managed, read-only bundle. skills.sh writes files you own and edit. Installing both leaves the user with every skill twice — always say "pick one".
+The plugin is a managed, read-only bundle you subscribe to. skills.sh writes files you own and edit. Installing both leaves the user with every skill twice: always say "pick one".
 
 ## The upstream install is not the fork install
 
-`claude plugins install mattpocock-skills` resolves through Claude Code's official marketplace to `mattpocock/skills`. It is the correct command for the upstream set, but it does not install `implement-batch` or any future promoted fork addition, so fork-facing documentation must not use it.
+`claude plugin install mattpocock-skills@claude-plugins-official` (and the older unqualified `claude plugins install mattpocock-skills`) resolves to `mattpocock/skills`. It is the correct command for the upstream set, but it does not install `implement-batch` or any future promoted fork addition, so fork-facing documentation must not use it.
